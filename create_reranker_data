@@ -1,0 +1,60 @@
+import random
+import pandas as pd
+from typing import List, Dict, Union
+import os  
+
+def create_contrastive_dataset(data_lines: List[str]) -> pd.DataFrame:
+    processed_lines = []
+    for line in data_lines:
+        chunks = [chunk.strip() for chunk in line.split(',') if chunk.strip()]
+        if len(chunks) >= 2:
+            processed_lines.append(chunks)
+        else:
+            print(f"Cảnh báo: Bỏ qua dòng không đủ dữ liệu '{line}'")
+
+    if not processed_lines:
+        print("Lỗi: Không có dòng dữ liệu hợp lệ nào để xử lý.")
+        return pd.DataFrame(columns=['query', 'passage', 'label'])
+
+    all_possible_negatives = [chunk for line_chunks in processed_lines for chunk in line_chunks]
+
+    dataset = []
+    for i, current_line_chunks in enumerate(processed_lines):
+        query = current_line_chunks[0]
+        positive_context = current_line_chunks[1]
+
+        dataset.append({'query': query, 'passage': positive_context, 'label': 1})
+
+        negative_context = None
+        current_line_set = set(current_line_chunks)
+        
+        while negative_context is None or negative_context in current_line_set:
+            negative_context = random.choice(all_possible_negatives)
+            if len(processed_lines) == 1 and len(current_line_set) == len(all_possible_negatives):
+                 print(f"Cảnh báo: Không thể tìm thấy negative sample cho query '{query}'")
+                 negative_context = "placeholder_negative"
+                 break
+
+        dataset.append({'query': query, 'passage': negative_context, 'label': 0})
+
+    return pd.DataFrame(dataset)
+
+doc = pd.read_csv("data.csv")
+df_train = create_contrastive_dataset(doc['Văn bản'].tolist())
+
+output_directory = "data_output"
+output_filename = "training_dataset.csv"
+output_filepath = os.path.join(output_directory, output_filename)
+
+os.makedirs(output_directory, exist_ok=True)
+
+try:
+    df_train.to_csv(
+        output_filepath,      
+        index=False,            
+        encoding='utf-8-sig'  
+    )
+    print(f"✅ Đã lưu thành công bộ dữ liệu vào file: {output_filepath}")
+
+except Exception as e:
+    print(f"❌ Đã xảy ra lỗi khi lưu file: {e}")
