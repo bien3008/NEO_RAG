@@ -4,8 +4,9 @@ __pycache__/
 *$py.class
 venv/
 .env
-test_rewrite.py
 test.py
+test_rewrite.py
+new_app.py
 score.md 
 data/
 best_model/
